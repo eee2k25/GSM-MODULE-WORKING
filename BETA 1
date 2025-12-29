@@ -1,0 +1,113 @@
+#include <SoftwareSerial.h>
+
+SoftwareSerial gsmSerial(9, 10); // RX, TX
+
+// Phone Numbers
+String phoneNumber1 = "+917207502568"; // Replace with your number
+String phoneNumber2 = "+917989223661"; // Replace with your number
+
+void setup() {
+  Serial.begin(9600);
+  gsmSerial.begin(9600);
+  
+  Serial.println("Testing GSM Module...");
+  
+  // Test GSM Module
+  sendATCommand("AT");
+  sendATCommand("AT+CMGF=1"); // Set SMS to text mode
+  
+  Serial.println("GSM Module Initialized Successfully!");
+  Serial.println("Commands:");
+  Serial.println("  1 - Send SMS to Number 1");
+  Serial.println("  2 - Send SMS to Number 2");
+  Serial.println("  C1 - Call Number 1");
+  Serial.println("  C2 - Call Number 2");
+}
+
+void loop() {
+  // Check for user input
+  if (Serial.available()) {
+    String input = Serial.readStringUntil('\n');
+    
+    if (input == "1") {
+      sendSMS(phoneNumber1, "GSM Module is working!"); // Customize your message
+    } else if (input == "2") {
+      sendSMS(phoneNumber2, "GSM mODULE IS woRKING!"); // Customize your message
+    } else if (input == "C1") {
+      makeCall(phoneNumber1);
+    } else if (input == "C2") {
+      makeCall(phoneNumber2);
+    } else {
+      Serial.println("Invalid command. Please try again.");
+    }
+  }
+}
+
+void sendATCommand(String command) {
+  gsmSerial.println(command);
+  delay(1000); // Wait for a response
+  
+  Serial.print(">> ");
+  Serial.println(command);
+  
+  while (gsmSerial.available()) {
+    Serial.print("<< ");
+    Serial.println(gsmSerial.readStringUntil('\n'));
+  }
+}
+
+void sendSMS(String number, String message) {
+  Serial.print("Sending SMS to: ");
+  Serial.println(number);
+  
+  // Set text mode
+  gsmSerial.println("AT+CMGF=1");
+  delay(500);
+  
+  // Specify recipient number
+  gsmSerial.print("AT+CMGS=\"");
+  gsmSerial.print(number);
+  gsmSerial.println("\"");
+  delay(500);
+  
+  // Send message content
+  gsmSerial.print(message);
+  delay(100);
+  
+  // Send Ctrl+Z to send the message
+  gsmSerial.write(26);
+  
+  Serial.println("Waiting for confirmation...");
+  delay(5000);
+  
+  // Read response
+  String response = "";
+  while (gsmSerial.available()) {
+    response += (char)gsmSerial.read();
+  }
+  
+  if (response.indexOf("OK") != -1) {
+    Serial.println("SMS Sent Successfully!");
+  } else {
+    Serial.println("SMS Send Status: Check module");
+    Serial.println("Response: " + response);
+  }
+  
+  Serial.println();
+}
+
+void makeCall(String number) {
+  Serial.print("Calling: ");
+  Serial.println(number);
+  
+  // Dial the number
+  gsmSerial.print("ATD");
+  gsmSerial.print(number);
+  gsmSerial.println(";"); // Semicolon indicates end of command
+  
+  delay(10000); // Wait for 10 seconds to allow the call to connect
+  
+  // Hang up the call
+  gsmSerial.println("ATH"); // Hang up command
+  Serial.println("Call ended.");
+}
